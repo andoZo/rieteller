@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Rieteller</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Rieteller">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#0d0f14">
+
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0d0f14; --surface: #13161e; --border: #1e2230;
+      --muted: #3a3f52; --soft: #6b7291; --text: #e8eaf2;
+      --accent: #c084a0; --accent2: #7eb8c9; --warn: #e5a55a; --danger: #e05c5c;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'JetBrains Mono', monospace; font-weight: 300; overflow-x: hidden; }
+    body {
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top, 1.5rem) 1rem env(safe-area-inset-bottom, 3rem);
+      padding-top: max(env(safe-area-inset-top), 1.5rem);
+      padding-bottom: max(env(safe-area-inset-bottom), 3rem);
+      gap: 1.2rem;
+    }
+    body::before { content: ''; position: fixed; inset: 0; background: radial-gradient(ellipse 60% 40% at 50% 0%, rgba(192,132,160,0.07) 0%, transparent 70%), radial-gradient(ellipse 40% 30% at 20% 80%, rgba(126,184,201,0.05) 0%, transparent 60%); pointer-events: none; z-index: 0; }
+    * { position: relative; z-index: 1; }
+    header { text-align: center; padding-top: 0.5rem; }
+    h1 { font-family: 'Cormorant Garamond', serif; font-size: clamp(2rem, 7vw, 3rem); font-weight: 300; letter-spacing: 0.12em; }
+    .tagline { font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--soft); margin-top: 0.3rem; }
+    .status-bar { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.2rem 1.5rem; display: flex; justify-content: space-around; gap: 0.5rem; }
+    .stat { text-align: center; flex: 1; }
+    .stat-value { font-family: 'Cormorant Garamond', serif; font-size: clamp(1.6rem, 5vw, 2.2rem); font-weight: 400; line-height: 1.1; }
+    .stat-label { font-size: 0.55rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--soft); margin-top: 0.25rem; }
+    .stat-divider { width: 1px; background: var(--border); margin: 0.3rem 0; align-self: stretch; }
+    .btn-main-wrap { width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; }
+    .btn-main { width: 100%; border: none; border-radius: 16px; font-family: 'Cormorant Garamond', serif; font-size: 1.4rem; font-weight: 400; letter-spacing: 0.08em; cursor: pointer; padding: 1.6rem 1rem; transition: all 0.15s ease; -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+    .btn-main.idle { background: var(--accent); color: #fff; box-shadow: 0 0 40px rgba(192,132,160,0.3), 0 4px 20px rgba(0,0,0,0.4); }
+    .btn-main.idle:active { transform: scale(0.97); }
+    .btn-main.running { background: var(--surface); border: 2px solid var(--accent); color: var(--accent); animation: pulse-border 2s ease-in-out infinite; }
+    .btn-main.running:active { transform: scale(0.97); }
+    @keyframes pulse-border { 0%,100% { box-shadow: 0 0 0 0 rgba(192,132,160,0.4); } 50% { box-shadow: 0 0 0 8px rgba(192,132,160,0); } }
+    .live-timer { font-family: 'Cormorant Garamond', serif; font-size: 3.5rem; font-weight: 300; color: var(--accent); letter-spacing: 0.05em; text-align: center; min-height: 4rem; line-height: 1; transition: opacity 0.3s; }
+    .live-timer.hidden { opacity: 0; pointer-events: none; }
+    .advice { width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent2); border-radius: 10px; padding: 0.8rem 1rem; font-size: 0.72rem; color: var(--accent2); letter-spacing: 0.04em; line-height: 1.6; display: none; }
+    .log-section { width: 100%; max-width: 420px; }
+    .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.7rem; }
+    .log-title { font-size: 0.6rem; letter-spacing: 0.25em; text-transform: uppercase; color: var(--soft); }
+    .btn-clear { background: #2a2e3d; border: 1px solid #3d4255; color: #c8cce0; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; letter-spacing: 0.1em; padding: 0.35rem 0.8rem; border-radius: 6px; cursor: pointer; transition: background 0.15s, color 0.15s; touch-action: manipulation; }
+    .btn-clear:active { background: #3a1f1f; border-color: var(--danger); color: #ff8080; }
+    .confirm-row { display: none; align-items: center; gap: 0.5rem; }
+    .confirm-row.visible { display: flex; }
+    .confirm-row span { font-size: 0.6rem; color: #a0a5bc; letter-spacing: 0.05em; }
+    .btn-confirm { background: #5a1a1a; border: 1px solid var(--danger); color: #ff9090; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; padding: 0.35rem 0.8rem; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+    .btn-cancel-clear { background: #2a2e3d; border: 1px solid #3d4255; color: #c8cce0; font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; padding: 0.35rem 0.8rem; border-radius: 6px; cursor: pointer; touch-action: manipulation; }
+    .adjust-row { display: none; align-items: center; gap: 0.6rem; width: 100%; max-width: 420px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0.7rem 1rem; }
+    .adjust-row.visible { display: flex; }
+    .adjust-label { font-size: 0.6rem; letter-spacing: 0.1em; color: #a0a5bc; flex: 1; }
+    .adjust-offset { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; color: var(--accent); min-width: 3.5rem; text-align: center; }
+    .btn-adj { background: #252836; border: 1px solid #4a5070; color: #d8daea; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; font-weight: 400; padding: 0.5rem 0.9rem; border-radius: 8px; cursor: pointer; transition: background 0.12s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    .btn-adj:active { background: #3a3d52; border-color: var(--accent); color: #f0c0d8; }
+    .log-col-headers { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.5rem 1rem; padding: 0 1rem 0.4rem; font-size: 0.55rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--muted); }
+    .log-list { display: flex; flex-direction: column; gap: 0.4rem; max-height: 36vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .log-list::-webkit-scrollbar { width: 3px; } .log-list::-webkit-scrollbar-thumb { background: var(--muted); border-radius: 2px; }
+    .log-item { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 0.65rem 1rem; display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.5rem 1rem; align-items: center; animation: slideIn 0.25s ease; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+    .log-num { font-size: 0.6rem; color: var(--muted); min-width: 1.5rem; }
+    .log-time { font-size: 0.72rem; color: var(--soft); }
+    .log-duration { font-size: 0.85rem; color: var(--accent); text-align: right; }
+    .log-interval { font-size: 0.72rem; color: var(--soft); text-align: right; }
+    .empty-state { text-align: center; padding: 2rem 1rem; color: var(--muted); font-size: 0.72rem; letter-spacing: 0.1em; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Rieteller</h1>
+    <div class="tagline">Fødselshjelp · Riemonitor</div>
+  </header>
+  <div class="status-bar">
+    <div class="stat"><div class="stat-value" id="statCount">0</div><div class="stat-label">Rier</div></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><div class="stat-value" id="statAvgDur">–</div><div class="stat-label">Snitt varighet</div></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><div class="stat-value" id="statAvgInt">–</div><div class="stat-label">Snitt intervall</div></div>
+  </div>
+  <div class="btn-main-wrap">
+    <div class="live-timer hidden" id="liveTimer">0:00</div>
+    <button class="btn-main idle" id="btnMain">Start rie</button>
+  </div>
+  <div class="adjust-row" id="adjustRow">
+    <div class="adjust-label">Juster starttid</div>
+    <button class="btn-adj" id="btnAdjMinus">−5s</button>
+    <div class="adjust-offset" id="adjustOffset">+0s</div>
+    <button class="btn-adj" id="btnAdjPlus">+5s</button>
+  </div>
+  <div class="advice" id="advice"></div>
+  <div class="log-section">
+    <div class="log-header">
+      <div class="log-title">Logg</div>
+      <div>
+        <button class="btn-clear" id="btnClear">Tøm logg</button>
+        <div class="confirm-row" id="confirmRow">
+          <span>Er du sikker?</span>
+          <button class="btn-confirm" id="btnConfirmClear">Ja, tøm</button>
+          <button class="btn-cancel-clear" id="btnCancelClear">Avbryt</button>
+        </div>
+      </div>
+    </div>
+    <div class="log-col-headers"><span>#</span><span>Klokkeslett</span><span>Varighet</span><span>Intervall</span></div>
+    <div class="log-list" id="logList"><div class="empty-state">Trykk «Start rie» når rien begynner</div></div>
+  </div>
+  <script>
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    let contractions = JSON.parse(localStorage.getItem('rt_contractions') || '[]');
+    let startTime = null, liveInterval = null, startOffset = 0;
+    const btnMain = document.getElementById('btnMain');
+    const liveTimer = document.getElementById('liveTimer');
+    const logList = document.getElementById('logList');
+    const statCount = document.getElementById('statCount');
+    const statAvgDur = document.getElementById('statAvgDur');
+    const statAvgInt = document.getElementById('statAvgInt');
+    const adviceEl = document.getElementById('advice');
+    const adjustRow = document.getElementById('adjustRow');
+    const adjustOffset = document.getElementById('adjustOffset');
+    const btnClear = document.getElementById('btnClear');
+    const confirmRow = document.getElementById('confirmRow');
+
+    function fmt(s) { return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+    function fmtTime(ts) { const d=new Date(ts); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+':'+String(d.getSeconds()).padStart(2,'0'); }
+
+    function updateStats() {
+      const n = contractions.length;
+      statCount.textContent = n;
+      if (!n) { statAvgDur.textContent='–'; statAvgInt.textContent='–'; adviceEl.style.display='none'; return; }
+      const avgDur = Math.round(contractions.reduce((a,c)=>a+c.duration,0)/n);
+      statAvgDur.textContent = fmt(avgDur);
+      if (n > 1) {
+        const ivs = [];
+        for (let i=1;i<contractions.length;i++) ivs.push(Math.round((contractions[i].start - contractions[i-1].start)/1000));
+        const avgInt = Math.round(ivs.reduce((a,b)=>a+b,0)/ivs.length);
+        statAvgInt.textContent = fmt(avgInt);
+        if (avgInt<=180 && avgDur>=60) {
+          adviceEl.textContent='🚨 411-regelen: Rier hvert 4. min, 1 min lange i 1 time — dra til sykehuset nå!';
+          adviceEl.style.cssText='display:block;border-left-color:var(--danger);color:var(--danger)';
+        } else if (avgInt<=300 && avgDur>=45) {
+          adviceEl.textContent='⚠️ Riene er hyppige og lange. Kontakt jordmor eller sykehus snart.';
+          adviceEl.style.cssText='display:block;border-left-color:var(--warn);color:var(--warn)';
+        } else if (n>=3) {
+          adviceEl.textContent='✓ Fortsett å registrere. Regelmessige rier er et godt tegn.';
+          adviceEl.style.cssText='display:block;border-left-color:var(--accent2);color:var(--accent2)';
+        }
+      } else { statAvgInt.textContent='–'; }
+    }
+
+    function renderLog() {
+      if (!contractions.length) { logList.innerHTML='<div class="empty-state">Trykk «Start rie» når rien begynner</div>'; return; }
+      logList.innerHTML = contractions.slice().reverse().map((c,ri)=>{
+        const i = contractions.length-1-ri;
+        const prev = contractions[i-1];
+        const iv = prev ? fmt(Math.round((c.start-prev.start)/1000)) : '–';
+        return `<div class="log-item"><span class="log-num">${i+1}</span><span class="log-time">${fmtTime(c.start)}</span><span class="log-duration">${fmt(c.duration)}</span><span class="log-interval">${iv}</span></div>`;
+      }).join('');
+    }
+
+    function save() { localStorage.setItem('rt_contractions', JSON.stringify(contractions)); }
+    function updateAdjustLabel() { adjustOffset.textContent = (startOffset <= 0 ? '' : '+') + startOffset + 's'; }
+
+    btnMain.addEventListener('click', () => {
+      if (!startTime) {
+        startOffset = 0; startTime = Date.now();
+        btnMain.textContent = 'Stopp rie'; btnMain.className = 'btn-main running';
+        liveTimer.classList.remove('hidden'); adjustRow.classList.add('visible');
+        updateAdjustLabel();
+        liveInterval = setInterval(() => {
+          const elapsed = Math.floor((Date.now() - startTime - startOffset*1000) / 1000);
+          liveTimer.textContent = fmt(Math.max(0, elapsed));
+        }, 500);
+      } else {
+        const adjustedStart = startTime + startOffset * 1000;
+        const duration = Math.round((Date.now() - adjustedStart) / 1000);
+        contractions.push({ start: adjustedStart, end: Date.now(), duration });
+        save(); clearInterval(liveInterval); startTime = null; startOffset = 0;
+        liveTimer.textContent = '0:00'; liveTimer.classList.add('hidden');
+        adjustRow.classList.remove('visible');
+        btnMain.textContent = 'Start rie'; btnMain.className = 'btn-main idle';
+        updateStats(); renderLog();
+      }
+    });
+
+    document.getElementById('btnAdjMinus').addEventListener('click', () => { startOffset -= 5; updateAdjustLabel(); });
+    document.getElementById('btnAdjPlus').addEventListener('click', () => { if (startOffset < 0) { startOffset += 5; updateAdjustLabel(); } });
+
+    btnClear.addEventListener('click', () => {
+      if (!contractions.length) return;
+      btnClear.style.display = 'none'; confirmRow.classList.add('visible');
+    });
+    document.getElementById('btnConfirmClear').addEventListener('click', () => {
+      contractions = []; save(); updateStats(); renderLog();
+      confirmRow.classList.remove('visible'); btnClear.style.display = '';
+    });
+    document.getElementById('btnCancelClear').addEventListener('click', () => {
+      confirmRow.classList.remove('visible'); btnClear.style.display = '';
+    });
+
+    updateStats(); renderLog();
+  </script>
+</body>
+</html>
